@@ -1,140 +1,118 @@
-# Copy Procedures
+# Copy Procedures — ESAL-DAY01-AWS-v1.0.0
 
 | Field | Value |
 |---|---|
 | **Project** | Enterprise Systems Administration Lab (ESAL) |
-| **Document** | Copy Procedures |
-| **Version** | 1.0.0 |
-| **Status** | DRAFT / PROPOSED |
-| **Last updated** | 2026-11-22 |
-| **Scope** | How to copy this package into the local clone of the repository safely |
+| **Executed by** | Project owner (Claude does not modify the repository) |
+| **Safety** | Adds new files; replaces only the 3 files listed in `file-mapping.md` §1, after backing them up |
 
-> These procedures are **executed by the project owner**. Nothing has been copied, committed or
-> pushed by Claude. The commands only **add** files or **fill empty** files; they never delete,
-> rename or overwrite a file that has content.
-
----
-
-## 1. Before you start
-
-1. Extract `ESAL-DOCUMENTATION-FOUNDATION-v1.0.0.zip`.
-2. Open a terminal in your local clone of the repository and confirm the state:
+## 1. Prepare
 
 ```bash
-git status            # expect: working tree clean, branch main
-git pull              # make sure you have the latest main
-```
-
-3. (Recommended) Create a branch for the integration:
-
-```bash
-git switch -c docs/documentation-foundation-v1.0.0
-```
-
-Set the package path once (adapt to where you extracted it):
-
-```bash
-# macOS / Linux
-PKG="$HOME/Downloads/ESAL-DOCUMENTATION-FOUNDATION-v1.0.0"
+cd <path-to>/enterprise-systems-administration-lab
+git switch day01/aws-foundation              # the Day 01 branch already on GitHub
+git pull
+git status                                   # must be clean; commit or stash first
+PKG="<path-to>/ESAL-DAY01-AWS-v1.0.0/SOURCE"  # extracted package
 ```
 
 ```powershell
-# Windows PowerShell
-$PKG = "$HOME\Downloads\ESAL-DOCUMENTATION-FOUNDATION-v1.0.0"
+Set-Location <path-to>\enterprise-systems-administration-lab
+git switch day01/aws-foundation
+git pull
+git status
+$PKG = "<path-to>\ESAL-DAY01-AWS-v1.0.0\SOURCE"
 ```
 
-## 2. Safety check — destinations must be empty or absent
-
-Run from the repository root. Any line marked `HAS CONTENT` means **stop and merge manually**.
+## 2. Back up the two files with content that will be replaced
 
 ```bash
-# macOS / Linux
-cd "$PKG" && find docs infrastructure -type f | while read -r f; do
-  dest="$OLDPWD/$f"
-  if [ -s "$dest" ]; then echo "HAS CONTENT  $f"; elif [ -e "$dest" ]; then echo "EMPTY        $f"; else echo "ABSENT       $f"; fi
-done; cd - >/dev/null
+cp README.md README.md.day01.bak
+[ -f claude.md ] && cp claude.md claude.md.day01.bak
 ```
 
 ```powershell
-# Windows PowerShell
-$repo = (Get-Location).Path
-Get-ChildItem -Path "$PKG\docs","$PKG\infrastructure" -Recurse -File | ForEach-Object {
-    $rel  = $_.FullName.Substring($PKG.Length + 1)
-    $dest = Join-Path $repo $rel
-    if (Test-Path $dest) {
-        if ((Get-Item $dest).Length -gt 0) { "HAS CONTENT  $rel" } else { "EMPTY        $rel" }
-    } else { "ABSENT       $rel" }
-}
+Copy-Item README.md README.md.day01.bak
+if (Test-Path claude.md) { Copy-Item claude.md claude.md.day01.bak }
 ```
 
-Expected result based on the inspection of commit `832cc91`: 5 × `EMPTY`, 18 × `ABSENT`,
-0 × `HAS CONTENT`.
+`*.bak` files are git-ignored. Delete them once you are happy with the result.
 
-## 3. Copy
-
-Only files that are absent or empty are copied; anything else is reported and skipped.
+## 3. Rename `claude.md` → `CLAUDE.md` in Git (both systems)
 
 ```bash
-# macOS / Linux — run from the repository root
-REPO="$(pwd)"
-( cd "$PKG" && find docs infrastructure -type f ) | while read -r f; do
-  if [ -s "$REPO/$f" ]; then
-    echo "SKIPPED (has content, merge manually): $f"
+git mv -f claude.md CLAUDE.md
+```
+
+On macOS and Windows the filesystem is case-insensitive; `git mv -f` is the reliable way to
+record the case change. If `claude.md` is not tracked, skip this step.
+
+## 4. Copy the files
+
+Only absent or empty destinations are written, plus the three approved replacements.
+
+```bash
+APPROVED="CLAUDE.md README.md automation/aws-cli/check-workstation.sh"
+( cd "$PKG" && find . -type f | sed 's#^\./##' ) | while read -r f; do
+  if [ -s "$f" ] && ! printf ' %s ' $APPROVED | grep -q " $f "; then
+    echo "SKIPPED (has content): $f"
   else
-    mkdir -p "$REPO/$(dirname "$f")" && cp "$PKG/$f" "$REPO/$f" && echo "copied $f"
+    mkdir -p "$(dirname "$f")" && cp "$PKG/$f" "$f" && echo "copied  $f"
   fi
 done
+chmod +x automation/aws-cli/*.sh
 ```
 
 ```powershell
-# Windows PowerShell — run from the repository root
-$repo = (Get-Location).Path
-Get-ChildItem -Path "$PKG\docs","$PKG\infrastructure" -Recurse -File | ForEach-Object {
-    $rel  = $_.FullName.Substring($PKG.Length + 1)
-    $dest = Join-Path $repo $rel
-    if ((Test-Path $dest) -and ((Get-Item $dest).Length -gt 0)) {
-        "SKIPPED (has content, merge manually): $rel"
+$approved = @("CLAUDE.md", "README.md", "automation/aws-cli/check-workstation.sh")
+Get-ChildItem -Path $PKG -Recurse -File -Force | ForEach-Object {
+    $rel  = $_.FullName.Substring($PKG.Length + 1).Replace("\", "/")
+    $dest = Join-Path (Get-Location) $rel
+    if ((Test-Path $dest) -and ((Get-Item $dest).Length -gt 0) -and ($approved -notcontains $rel)) {
+        "SKIPPED (has content): $rel"
     } else {
         New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-        Copy-Item -Path $_.FullName -Destination $dest
-        "copied $rel"
+        Copy-Item -Path $_.FullName -Destination $dest -Force
+        "copied  $rel"
     }
 }
+# Executable bit for the shell scripts (Windows checkouts do not keep it):
+git add automation/aws-cli/*.sh
+git update-index --chmod=+x automation/aws-cli/check-workstation.sh automation/aws-cli/day01-aws-status.sh
 ```
 
-## 4. Review the result
+## 5. Review
 
 ```bash
 git status
-git diff --stat
+git diff --stat --cached; git diff --stat
 ```
 
 Expected:
 
-- 5 modified files (previously empty).
-- 18 new files: 13 documents (including 3 with corrected names) and 5 diagram sources.
-- New folders `docs/cloud/` and `infrastructure/diagrams/`.
-- The 3 superseded empty files are **still present** (see [file-mapping.md](file-mapping.md#4-conflicts-and-superseded-files)).
+- `claude.md` → `CLAUDE.md`: Git shows a **rename** or, because the content changes a lot, `deleted: claude.md` + `new file: CLAUDE.md` — both are correct
+- modified: `README.md`, `automation/aws-cli/check-workstation.sh`
+- new: `Test-Workstation.ps1`, `day01-aws-status.sh`, `ssm-test.tf`, `tests/ssm_test.tftest.hcl`,
+  `infrastructure/inventory/README.md`, `evidence/README.md`, 3 × `.gitkeep`,
+  `tests/aws/day01-test-plan.md`
+- **0** lines `SKIPPED`
+- no `.bak`, `.tfstate`, `.tfplan`, `terraform.tfvars` or `backend.hcl` in `git status`
 
-Preview the Markdown and diagrams on GitHub (after pushing your branch) or in an editor with
-Mermaid preview support.
+Then: `git add -A && git commit -m "feat(day01): SSM test, AWS status checks, test plan, restored CLAUDE.md"`
+(your decision), and continue with `IMPLEMENTATION-GUIDE.md` Step 1.
 
-## 5. Commit (owner's decision)
+## 6. Dry-run record (performed by Claude)
 
-Suggested commit message (Conventional Commits):
+The bash procedure of §2–§5 was executed on a **throwaway copy** of the uploaded repository
+(branch `day01/aws-foundation` @ `c4e6792`). Result recorded in `EXECUTION-LOG.md` §A.3 and
+summarised here:
 
-```text
-docs: add documentation foundation v1.0.0
-
-- project brief, architecture, networking, AD, security and cloud docs
-- five Mermaid diagram sources in infrastructure/diagrams
-- status: DRAFT / PROPOSED, nothing deployed
-```
-
-## 6. If something goes wrong
-
-| Situation | Action |
+| Check | Result |
 |---|---|
-| Wrong files copied, not yet committed | `git restore .` (modified) and `git clean -n` (preview untracked) then `git clean -f` once reviewed |
-| A destination had content | Merge by hand: keep both texts, reconcile, then remove duplicates |
-| Committed on the wrong branch | `git reset --soft HEAD~1` and re-commit on the right branch |
+| Files copied | 13 |
+| Files skipped | 0 |
+| `git status` (after `git add -A`) | `D claude.md` + `A CLAUDE.md`, 2 modified (`README.md`, `check-workstation.sh`), 11 other new files |
+| Backups | `README.md.day01.bak`, `claude.md.day01.bak` present and git-ignored |
+| Executable bit | `100755` in the Git index for `check-workstation.sh` and `day01-aws-status.sh` |
+
+The PowerShell variant was **not executed** (no PowerShell in the build environment).

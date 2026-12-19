@@ -1,70 +1,57 @@
-# ESAL Documentation Foundation — v1.0.0
+# ESAL-DAY01-AWS — v1.0.0
 
 | Field | Value |
 |---|---|
-| **Project** | Enterprise Systems Administration Lab (ESAL) |
-| **Package** | ESAL-DOCUMENTATION-FOUNDATION-v1.0.0 |
+| **Project** | Enterprise Systems Administration Lab (ESAL) — Nexora Technologies |
+| **Phase** | Day 01 — AWS Foundation & Cloud Architecture |
 | **Version** | 1.0.0 |
-| **Status** | DRAFT / PROPOSED |
-| **Last updated** | 2026-11-22 |
-| **Scope** | Initial technical documentation and architecture diagrams — documentation only |
+| **Status** | Files GENERATED · procedures NOT EXECUTED · no AWS resource created by Claude |
+| **Date** | 2026-12-19 |
+| **Repository baseline** | branch `day01/aws-foundation` @ `c4e6792` |
 
-## What this package is
+## What this package closes
 
-The documentation foundation for the Enterprise Systems Administration Lab: 18 Markdown documents
-and 5 Mermaid diagram sources describing the **proposed** AWS architecture for Nexora Technologies
-(NX-DC01 Windows Server 2022 Domain Controller and NX-LNX01 Ubuntu 24.04 server, administered
-through AWS Systems Manager and provisioned with Terraform).
+The repository review of 2026-12-19 found the Day 01 Terraform code in place but these gaps:
 
-## What this package is not
+| Gap | Delivered in this package |
+|---|---|
+| `check-workstation.sh` was empty; `Test-Workstation.ps1` missing (ENV-008) | Both scripts, version checks for AWS CLI ≥ 2.32.0 and Terraform ≥ 1.11 |
+| No way to prove what exists in AWS (AWS-001..006, NET, IAM, bootstrap) | `day01-aws-status.sh` — 23 read-only checks, evidence file + live inventory, account ID masked |
+| SSM test instance removed from `compute.tf` (SSM-004/005 impossible) | `ssm-test.tf` — isolated, toggle-controlled test instance + offline tests |
+| No inventory (NET-007) | Inventory generated from the live account by the status script |
+| No evidence structure, no test plan, no execution log | `evidence/`, `tests/aws/day01-test-plan.md` (27 test cases), `EXECUTION-LOG.md` |
+| `claude.md` truncated and lowercase | Complete `CLAUDE.md` (project instructions v2.1.0) |
+| Root `README.md` was the documentation-package README | Project README |
+| Expected plan numbers in the PDF guide outdated (14) | `IMPLEMENTATION-GUIDE.md` with current numbers (33 / +3 / −3) |
 
-- **No AWS resource was created.** No Terraform was run. No EC2 instance exists.
-- No implementation scripts (PowerShell, Bash, Python) are included.
-- No monitoring, runbook or final-report documentation (reserved for later phases).
-- No evidence, screenshots or test results — every validation table is `NOT TESTED`.
+## How to use
+
+1. `REPOSITORY-INTEGRATION/copy-procedures.md` — integrate (5 minutes, with backups).
+2. `IMPLEMENTATION-GUIDE.md` — Steps 1–8 to finish Day 01, starting with a read-only status run.
+3. `tests/aws/day01-test-plan.md` — tick results; send evidence for the final EXECUTION-LOG.
 
 ## Contents
 
 ```text
-ESAL-DOCUMENTATION-FOUNDATION-v1.0.0/
-├── README.md                     ← this file
-├── CHANGELOG.md
-├── FILE-INDEX.md                 ← inventory of every file
-├── IMPLEMENTATION-GUIDE.md       ← how to read, review and use the package
-├── DOCUMENTATION-VALIDATION.md   ← QA checklist with actual outcomes
-├── docs/                         ← mirrors the repository's docs/ structure
-│   ├── project-brief.md
-│   ├── architecture/   (3 files)
-│   ├── networking/     (7 files: networking + Active Directory)
-│   ├── security/       (3 files)
-│   └── cloud/          (4 files)
-├── infrastructure/
-│   └── diagrams/       (5 .mmd files)
-└── REPOSITORY-INTEGRATION/
-    ├── file-mapping.md
-    ├── copy-procedures.md
-    └── integration-checklist.md
+ESAL-DAY01-AWS-v1.0.0/
+├── README.md · CHANGELOG.md · FILE-INDEX.md · ARCHITECTURE.md
+├── IMPLEMENTATION-GUIDE.md · EXECUTION-LOG.md
+├── SOURCE/                      ← mirrors the repository root (copy 1:1)
+├── AWS/budget/                  ← budget + notification JSON templates (CLI option)
+├── DOCUMENTATION/repository-cleanup.md
+├── TESTS/ · EVIDENCE/           ← pointers (evidence intentionally empty)
+└── REPOSITORY-INTEGRATION/      ← file-mapping · copy-procedures · integration-checklist
 ```
 
-The `docs/` tree follows the repository's **existing unnumbered folders**, as decided by the
-project owner. Three filenames were corrected (see [CHANGELOG.md](CHANGELOG.md)).
+## Open decision
 
-## Start here
+Repository layout: `CLAUDE.md` §9/§12 describes numbered folders and `networking.tf`; the
+repository uses unnumbered folders and `network.tf` + module (your choice of 2026-11-22).
+See `DOCUMENTATION/repository-cleanup.md` §4. Nothing was renamed.
 
-1. [DOCUMENTATION-VALIDATION.md](DOCUMENTATION-VALIDATION.md) — what was checked and how.
-2. [docs/project-brief.md](docs/project-brief.md) — project overview.
-3. [REPOSITORY-INTEGRATION/file-mapping.md](REPOSITORY-INTEGRATION/file-mapping.md) — where files go and which conflicts exist.
-4. [REPOSITORY-INTEGRATION/copy-procedures.md](REPOSITORY-INTEGRATION/copy-procedures.md) — safe copy commands.
+## Known limitations
 
-## Key architecture facts (all PROPOSED)
-
-| Item | Value |
-|---|---|
-| Region | `us-east-1` — initial target, VALIDATION REQUIRED |
-| VPC | `nexora-vpc` 10.20.0.0/16 |
-| Public subnet | 10.20.1.0/24 (both instances) |
-| Private subnet | 10.20.2.0/24 (reserved, not deployed) |
-| Domain | `nexora.local` |
-| Admin access | AWS Systems Manager only — no inbound 22/3389 |
-| IaC | Terraform ≥ 1.11, S3 backend with `use_lockfile = true` (no DynamoDB) |
-| Departments | Management, Administration, IT, Finance, Human Resources, Operations (15 fictional users) |
+- Terraform could not be run in the build environment (registry blocked): `fmt`, `validate`,
+  `test` and `plan` are the first steps of the guide (TC-TF-01..05).
+- `day01-aws-status.sh` was tested only against a simulated AWS CLI.
+- `Test-Workstation.ps1` and the PowerShell copy procedure were not executed (no PowerShell).

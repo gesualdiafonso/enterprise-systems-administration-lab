@@ -1,0 +1,6 @@
+{
+  "BudgetName": "esal-monthly-budget",
+  "BudgetLimit": { "Amount": "REPLACE_WITH_YOUR_AMOUNT", "Unit": "USD" },
+  "TimeUnit": "MONTHLY",
+  "BudgetType": "COST"
+}
